@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수리나무학원 스마트 학습 - 의문사 마스터</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.8/dist/web/static/pretendard.css" />
+    <style>
+        /* 🌳 수리나무학원 전용 컬러 팔레트 */
+        :root {
+            --main-green: #2F855A;
+            --light-green: #48BB78;
+            --bg-color: #F0FDF4;
+            --text-dark: #2D3748;
+            --box-shadow: 0 10px 30px rgba(47, 133, 90, 0.15);
+        }
+
+        /* 여백을 넉넉히 주어 해설창이 잘리는 현상 방지 */
+        body { font-family: 'Pretendard', 'Malgun Gothic', sans-serif; text-align: center; background-color: var(--bg-color); margin: 0; padding: 20px 20px 80px 20px; color: var(--text-dark); }
+        
+        #app-container { max-width: 500px; margin: 0 auto; background: white; border-radius: 24px; box-shadow: var(--box-shadow); overflow: visible; padding-bottom: 40px;}
+        
+        .app-header { background: linear-gradient(135deg, var(--main-green), var(--light-green)); color: white; padding: 30px 20px; text-align: center; border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; margin-bottom: 25px;}
+        .app-header h1 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: -1px; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .app-header p { margin: 8px 0 0 0; font-size: 15px; font-weight: 500; opacity: 0.9; }
+        .logo-icon { font-size: 40px; margin-bottom: 10px; }
+
+        .nav-container { padding: 0 15px; display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .menu-btn { flex: 1; padding: 14px 10px; cursor: pointer; border: none; border-radius: 12px; background-color: #EDF2F7; color: #4A5568; font-weight: bold; font-size: 16px; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.05);}
+        .menu-btn:hover { background-color: #E2E8F0; transform: translateY(-2px); }
+        .menu-btn.active { background-color: var(--main-green); color: white; box-shadow: 0 4px 10px rgba(47, 133, 90, 0.3); }
+        
+        .section { display: none; padding: 0 20px; animation: fadeIn 0.4s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* 🌟 진화하는 캐릭터 UI 스타일 */
+        .character-box { background: white; border-radius: 18px; padding: 15px; margin-bottom: 20px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); border: 2px solid #E2E8F0; transition: all 0.4s ease;}
+        .character-box.evolve-glow { box-shadow: 0 0 20px rgba(236, 201, 75, 0.6); border-color: #ECC94B; }
+        
+        .char-emoji-wrapper { font-size: 42px; background: #F0FDF4; width: 70px; height: 70px; min-width: 70px; display: flex; justify-content: center; align-items: center; border-radius: 50%; border: 3px solid var(--light-green); box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); position: relative;}
+        .char-info { text-align: left; display: flex; flex-direction: column; justify-content: center;}
+        .char-name { font-size: 17px; font-weight: 900; color: var(--main-green); margin-bottom: 4px; display: flex; align-items: center; gap: 5px;}
+        .char-msg { font-size: 14px; color: #4A5568; font-weight: 700; word-break: keep-all; line-height: 1.4; background: #EDF2F7; padding: 6px 10px; border-radius: 10px; position: relative;}
+        .char-msg::before { content: ''; position: absolute; left: -6px; top: 10px; border-width: 6px 8px 6px 0; border-style: solid; border-color: transparent #EDF2F7 transparent transparent; display: block; width: 0; }
+        
+        /* 캐릭터 바운스 애니메이션 */
+        .bounce-anim { animation: bounce 0.6s cubic-bezier(0.36, 0, 0.66, -0.56); }
+        @keyframes bounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-15px) scale(1.15); } }
+
+        /* 문제 헤더 */
+        .progress-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px;}
+        .nav-select { background-color: #ffffff; border: 2px solid #E2E8F0; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; color: #2D3748; cursor: pointer; outline: none;}
+        .status-text { font-size: 14px; color: var(--main-green); margin: 0; font-weight: 900; background: #C6F6D5; display: inline-block; padding: 5px 12px; border-radius: 20px;}
+        .level-badge { font-size: 12px; background: #EDF2F7; color: #4A5568; padding: 4px 8px; border-radius: 10px; font-weight: bold; margin-left: 5px; border: 1px solid #CBD5E0;}
+
+        /* 문제 영역 */
+        .question-box { font-size: 21px; font-weight: 800; color: var(--text-dark); margin: 10px 0 20px 0; line-height: 1.6; word-break: keep-all; padding: 20px; background: #F7FAFC; border-radius: 16px; border: 1px solid #E2E8F0; text-align: left;}
+        .question-box .blank { color: #E53E3E; text-decoration: underline; text-underline-offset: 4px; padding: 0 5px;}
+        .dialogue-a { color: #2B6CB0; font-weight: 900; margin-right: 5px; }
+        .dialogue-b { color: #C53030; font-weight: 900; margin-right: 5px; }
+        .answer-text { color: #4A5568; font-size: 19px; margin-top: 8px; display: block; background: #EDF2F7; padding: 10px; border-radius: 10px; font-weight: 700;}
+        
+        /* 보기 버튼 */
+        .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px;}
+        .opt-btn { background: white; border: 2px solid #CBD5E0; padding: 16px 10px; border-radius: 12px; font-size: 17px; cursor: pointer; transition: 0.2s; font-weight: 800; color: var(--text-dark); box-shadow: 0 4px 6px rgba(0,0,0,0.05);}
+        .opt-btn:hover { border-color: var(--light-green); background: var(--bg-color); transform: translateY(-2px);}
+        .opt-btn:active { transform: translateY(2px); box-shadow: none;}
+        .opt-correct { background-color: var(--light-green) !important; color: white !important; border-color: var(--light-green) !important; box-shadow: 0 0 15px rgba(72, 187, 120, 0.5) !important;}
+        .opt-wrong { background-color: #E53E3E !important; color: white !important; border-color: #E53E3E !important; animation: shake 0.4s;}
+        @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+        .feedback-text { font-size: 17px; font-weight: bold; margin-top: 5px; min-height: 25px; text-align: center;}
+
+        /* 💡 안정성이 대폭 강화된 해설 박스 */
+        .explanation-box { display: none; background: linear-gradient(135deg, #EBF8FF, #bee3f8); padding: 20px; border-radius: 20px; border: 3px solid #3182CE; margin-top: 15px; box-shadow: 0 10px 25px rgba(49, 130, 206, 0.2); text-align: left; }
+        .explanation-box.show { display: block; animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .exp-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 15px; }
+        .exp-header-icon { font-size: 26px; }
+        .exp-header-title { font-size: 20px; font-weight: 900; color: #2B6CB0; margin: 0;}
+        .exp-ko { font-size: 17px; font-weight: 800; color: #1A365D; margin-bottom: 15px; background: white; padding: 15px; border-radius: 12px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); line-height: 1.5;}
+        .exp-reason { font-size: 15px; color: #2D3748; line-height: 1.6; font-weight: 700; padding: 0 5px; margin-bottom: 20px; word-break: keep-all; }
+        
+        .next-btn { width: 100%; background: #2B6CB0; color: white; padding: 16px; border: none; border-radius: 12px; font-size: 20px; font-weight: 900; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 15px rgba(43, 108, 176, 0.4); text-align: center;}
+        .next-btn:hover { background: #1A365D; transform: translateY(-2px); box-shadow: 0 8px 20px rgba(26, 54, 93, 0.4); }
+        .next-btn:active { transform: scale(0.98); }
+
+        /* 대시보드 스타일 */
+        .dashboard-top { background: white; border-radius: 20px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 2px solid #E2E8F0;}
+        .db-title { font-size: 20px; font-weight: 900; color: #2D3748; margin-bottom: 15px; text-align: left; display: flex; align-items: center; gap: 8px;}
+        .progress-bar-bg { width: 100%; background-color: #EDF2F7; border-radius: 15px; height: 24px; overflow: hidden; margin-bottom: 10px; position: relative; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);}
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #48BB78, #38B2AC); width: 0%; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; color: white; font-weight: 900; font-size: 12px;}
+        .progress-text { font-size: 16px; font-weight: 800; color: #4A5568; text-align: right; margin-bottom: 20px;}
+        .resume-btn { background: linear-gradient(135deg, #ECC94B, #D69E2E); color: white; border: none; padding: 16px; width: 100%; border-radius: 14px; font-size: 18px; font-weight: 900; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 15px rgba(214, 158, 46, 0.3);}
+        .resume-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(214, 158, 46, 0.4);}
+        .level-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 25px; }
+        .level-card { background: #F7FAFC; border: 2px solid #E2E8F0; border-radius: 16px; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; transition: 0.3s;}
+        .level-card.active { border-color: var(--main-green); background: #F0FDF4; box-shadow: 0 4px 10px rgba(72, 187, 120, 0.15);}
+        .level-card.completed { border-color: #CBD5E0; background: #EDF2F7; opacity: 0.8;}
+        .lc-info { text-align: left; }
+        .lc-title { font-size: 18px; font-weight: 900; color: #2D3748; margin-bottom: 5px;}
+        .lc-desc { font-size: 13px; color: #718096; font-weight: 700;}
+        .lc-status { font-size: 16px; font-weight: 900; padding: 6px 12px; border-radius: 12px; }
+        .status-wait { background: #E2E8F0; color: #718096; }
+        .status-ing { background: #C6F6D5; color: #2F855A; }
+        .status-done { background: #FEEBC8; color: #C05621; border: 1px solid #F6AD55;}
+        .history-card { background: white; border: 2px solid #E2E8F0; border-radius: 12px; padding: 15px; margin-bottom: 12px; text-align: left; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .history-date { font-size: 18px; font-weight: 900; color: var(--main-green); margin-bottom: 10px; border-bottom: 2px solid #E2E8F0; padding-bottom: 8px;}
+        .history-stat { font-size: 16px; color: var(--text-dark); margin: 6px 0; font-weight: bold;}
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div class="app-header">
+        <div class="logo-icon">🌳</div>
+        <h1>수리나무학원 스마트 학습</h1>
+        <p>의문사 마스터 (Level 1 ➔ Level 5)</p>
+    </div>
+    
+    <div class="nav-container">
+        <button id="nav-quiz" class="menu-btn active" onclick="showSection('quiz-section', this)">1. 문제 풀기</button>
+        <button id="nav-history" class="menu-btn" onclick="showSection('history-section', this); renderDashboard();">2. 나의 학습 기록</button>
+    </div>
+
+    <div id="quiz-section" class="section active">
+        
+        <div class="character-box" id="character-box">
+            <div class="char-emoji-wrapper" id="char-emoji">🌱</div>
+            <div class="char-info">
+                <div class="char-name" id="char-name">Lv.1 아기 새싹 <span style="font-size:12px; font-weight:bold; color:#718096; margin-left:3px;" id="char-progress">(0/40)</span></div>
+                <div class="char-msg" id="char-msg">이제 막 영어를 시작했어요! 저를 큰 나무로 키워주세요!</div>
+            </div>
+        </div>
+
+        <div class="progress-header-row">
+            <div>
+                <span class="status-text" id="quiz-status">문제 1 / 200</span>
+                <span id="level-badge" class="level-badge">Level 1</span>
+            </div>
+            <select id="quiz-nav-select" class="nav-select" onchange="jumpToQuiz(this.value)"></select>
+        </div>
+
+        <div id="question-text" class="question-box">Loading...</div>
+        
+        <div class="options-grid" id="options-container"></div>
+        
+        <div id="quiz-feedback" class="feedback-text"></div>
+
+        <div id="explanation-container" class="explanation-box">
+            <div class="exp-header">
+                <span class="exp-header-icon">💡</span>
+                <h3 class="exp-header-title">정답 해설</h3>
+            </div>
+            <div id="exp-ko" class="exp-ko">해석이 여기에 나옵니다.</div>
+            <div id="exp-reason" class="exp-reason">이유가 여기에 나옵니다.</div>
+            <button class="next-btn" onclick="nextQuestion()">다음 문제로 넘어가기 ➔</button>
+        </div>
+    </div>
+
+    <div id="history-section" class="section">
+        <div class="dashboard-top">
+            <div class="db-title">🚀 전체 학습 진행률</div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="total-progress-bar">0%</div>
+            </div>
+            <div class="progress-text" id="total-progress-text">0 / 200 문제 완료</div>
+            <button class="resume-btn" onclick="resumeLearning()" id="resume-btn">
+                ▶ 마지막 위치부터 이어서 학습하기
+            </button>
+        </div>
+        <div class="db-title" style="margin-left: 5px;">🏆 레벨 마스터 현황</div>
+        <div class="level-grid" id="level-dashboard"></div>
+        <hr style="border: 1px dashed #CBD5E0; margin: 30px 0;">
+        <div class="db-title" style="margin-left: 5px;">📅 일일 학습 기록</div>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // 캐릭터 진화 데이터 (5단계)
+    // ==========================================
+    const charStages = [
+        { limit: 40, emoji: "🌱", name: "Lv.1 아기 새싹", msgs: ["이제 막 영어를 시작했어요!", "열심히 풀어서 절 키워주세요!", "물 대신 정답을 먹고 자라요!", "화이팅! 쑥쑥 자랄게요!"] },
+        { limit: 80, emoji: "🌿", name: "Lv.2 푸른 잎사귀", msgs: ["오! 잎이 제법 자랐어요.", "조금씩 영어가 쉬워지고 있죠?", "아주 잘하고 있어요!", "계속 파이팅! 가지를 뻗을래요!"] },
+        { limit: 120, emoji: "🪴", name: "Lv.3 튼튼한 묘목", msgs: ["줄기가 엄청 튼튼해졌어요!", "대단해요! 절반을 넘겼네요.", "의문사 마스터가 눈앞에 보여요!", "조금만 더 힘내볼까요?"] },
+        { limit: 160, emoji: "🌳", name: "Lv.4 울창한 나무", msgs: ["우와! 아주 거대한 수리나무가 됐어요!", "그늘이 생길 만큼 실력이 늘었어요.", "이제 거의 다 왔어요!", "마지막 진화가 남아있어요!"] },
+        { limit: 200, emoji: "🍎", name: "Lv.5 황금 사과나무", msgs: ["마침내 찬란한 결실을 맺었어요!", "원장님도 자랑스러워하실 거예요!", "의문사는 이제 완벽하게 마스터!", "정말 최고의 실력입니다!!"] }
+    ];
+
+    // ==========================================
+    // 5단계 난이도별 의문사 베이스 세팅
+    // ==========================================
+    const baseQuestions = [
+        // Level 1: 기초
+        ["<span class='dialogue-a'>A:</span> ___ is your name? <br><span class='answer-text'><span class='dialogue-b'>B:</span> My name is Peter.</span>", ["Who", "What", "Where", "When"], "What", "A: 네 이름은 무엇이니? / B: 내 이름은 피터야.", "이름(사물/개념)을 물을 때는 What을 씁니다."],
+        ["<span class='dialogue-a'>A:</span> ___ are you? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I am Jane.</span>", ["Who", "What", "Where", "When"], "Who", "A: 너는 누구니? / B: 나는 제인이야.", "대답이 사람이므로 정체를 묻는 Who를 씁니다."],
+        ["<span class='dialogue-a'>A:</span> ___ is my bag? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It is on the desk.</span>", ["Who", "Where", "What", "When"], "Where", "A: 내 가방 어디에 있어? / B: 책상 위에 있어.", "위치(장소)를 대답했으므로 Where입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ is your birthday? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's in May.</span>", ["Where", "When", "What", "Who"], "When", "A: 네 생일은 언제니? / B: 5월이야.", "시간을 대답했으므로 When입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ are they? <br><span class='answer-text'><span class='dialogue-b'>B:</span> They are my friends.</span>", ["When", "Where", "Who", "Why"], "Who", "A: 그들은 누구니? / B: 내 친구들이야.", "사람(friends)이므로 Who가 정답입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ time is it now? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's 2 PM.</span>", ["Who", "What", "Where", "When"], "What", "A: 지금 몇 시니? / B: 오후 2시야.", "시간을 물을 때는 'What time'을 씁니다."],
+        ["<span class='dialogue-a'>A:</span> ___ do you live? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I live in Seoul.</span>", ["What", "Where", "When", "Why"], "Where", "A: 너는 어디에 사니? / B: 서울에 살아.", "장소를 대답했으므로 Where입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ did you wake up? <br><span class='answer-text'><span class='dialogue-b'>B:</span> At 7 AM.</span>", ["What", "When", "Who", "Why"], "When", "A: 너 언제 일어났니? / B: 아침 7시에.", "시간을 대답했으므로 When입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ is that man? <br><span class='answer-text'><span class='dialogue-b'>B:</span> He is my uncle.</span>", ["Who", "What", "Where", "When"], "Who", "A: 저 남자는 누구니? / B: 우리 삼촌이셔.", "사람을 묻는 Who입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ is your job? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I am a teacher.</span>", ["Who", "What", "Where", "How"], "What", "A: 네 직업은 무엇이니? / B: 선생님이야.", "직업은 What으로 묻습니다."],
+
+        // Level 2
+        ["<span class='dialogue-a'>A:</span> ___ are you crying? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Because I'm sad.</span>", ["What", "Where", "When", "Why"], "Why", "A: 너 왜 울고 있니? / B: 슬프기 때문이야.", "이유(Because)를 묻는 Why입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ are you today? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I'm fine, thanks.</span>", ["Who", "What", "How", "Why"], "How", "A: 오늘 기분이 어때? / B: 좋아, 고마워.", "상태를 묻는 How입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ color do you like, red or blue? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I like red.</span>", ["What", "Which", "Where", "When"], "Which", "A: 빨강과 파랑 중 어느 색 좋아해? / B: 빨강.", "선택을 묻는 Which입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ bag is this? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's Jane's.</span>", ["Who", "Whose", "What", "Which"], "Whose", "A: 이건 누구 가방이니? / B: 제인의 것이야.", "소유를 묻는 Whose입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ did you go to bed early? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Because I was tired.</span>", ["Who", "What", "Where", "Why"], "Why", "A: 왜 일찍 잤어? / B: 피곤했거든.", "이유를 묻는 Why입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ did you make this? <br><span class='answer-text'><span class='dialogue-b'>B:</span> With my hands.</span>", ["Who", "What", "How", "Where"], "How", "A: 이거 어떻게 만들었어? / B: 내 손으로.", "방법을 묻는 How입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ season do you like better, spring or fall? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Spring.</span>", ["What", "Which", "Where", "When"], "Which", "A: 봄과 가을 중 어느 계절을 더 좋아해? / B: 봄.", "둘 중 하나 선택은 Which입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ shoes are these? <br><span class='answer-text'><span class='dialogue-b'>B:</span> They are mine.</span>", ["Who", "Whose", "What", "Which"], "Whose", "A: 이 신발들은 누구 거니? / B: 내 거야.", "소유를 묻는 Whose입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ is the weather? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's sunny today.</span>", ["What", "Where", "How", "When"], "How", "A: 날씨가 어때? / B: 오늘은 화창해.", "날씨는 How is the weather?입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ don't we go out for dinner? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Sounds great!</span>", ["What", "When", "Where", "Why"], "Why", "A: 저녁 먹으러 나갈래? / B: 좋아!", "Why don't we~?는 제안 표현입니다."],
+
+        // Level 3
+        ["<span class='dialogue-a'>A:</span> ___ old is your brother? <br><span class='answer-text'><span class='dialogue-b'>B:</span> He is ten.</span>", ["What", "Where", "How", "Who"], "How", "A: 동생은 몇 살이야? / B: 10살.", "나이는 How old입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ much is this shirt? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's $5.</span>", ["What", "Where", "How", "When"], "How", "A: 이 셔츠 얼마예요? / B: 5달러요.", "가격은 How much입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ tall are you? <br><span class='answer-text'><span class='dialogue-b'>B:</span> I am 160 cm.</span>", ["What", "Where", "How", "When"], "How", "A: 키가 몇이야? / B: 160cm야.", "키는 How tall입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ long does it take? <br><span class='answer-text'><span class='dialogue-b'>B:</span> 30 minutes.</span>", ["What", "Where", "How", "When"], "How", "A: 시간 얼마나 걸려? / B: 30분.", "시간의 길이는 How long입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ far is the school? <br><span class='answer-text'><span class='dialogue-b'>B:</span> 1 km away.</span>", ["What", "Where", "How", "When"], "How", "A: 학교 얼마나 멀어? / B: 1km.", "거리는 How far입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ often do you swim? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Twice a week.</span>", ["What", "Where", "How", "Who"], "How", "A: 수영 얼마나 자주 해? / B: 주 2회.", "빈도는 How often입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ kind of food do you like? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Korean food.</span>", ["Who", "What", "Where", "When"], "What", "A: 어떤 음식 좋아해? / B: 한식.", "종류는 What kind of입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ day is it today? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Monday.</span>", ["What", "Which", "When", "How"], "What", "A: 오늘 무슨 요일이야? / B: 월요일.", "요일은 What day입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ many books do you have? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Ten books.</span>", ["What", "Where", "How", "When"], "How", "A: 책 몇 권 있어? / B: 10권.", "개수는 How many입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ about a cup of coffee? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Great!</span>", ["What", "Where", "How", "Why"], "How", "A: 커피 한 잔 어때? / B: 좋아!", "제안은 How about~?입니다."],
+
+        // Level 4
+        ["<span class='dialogue-a'>A:</span> Do you know ___ he is? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Yes, my brother.</span>", ["who", "what", "where", "when"], "who", "A: 그가 누구인지 알아? / B: 응, 내 동생.", "간접의문문 사람 who입니다."],
+        ["<span class='dialogue-a'>A:</span> I don't know ___ to do. <br><span class='answer-text'><span class='dialogue-b'>B:</span> I'll help you.</span>", ["who", "what", "where", "when"], "what", "A: 뭘 해야 할지 모르겠어. / B: 도와줄게.", "'무엇을 할지' what to do입니다."],
+        ["<span class='dialogue-a'>A:</span> With ___ did you go? <br><span class='answer-text'><span class='dialogue-b'>B:</span> With Tom.</span>", ["what", "where", "whom", "when"], "whom", "A: 누구랑 갔어? / B: 톰이랑.", "전치사 with 뒤 목적격 whom입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ are you waiting for? <br><span class='answer-text'><span class='dialogue-b'>B:</span> My mom.</span>", ["Who", "What", "Where", "When"], "Who", "A: 누구 기다려? / B: 엄마.", "전치사 for 목적어 사람 Who입니다."],
+        ["<span class='dialogue-a'>A:</span> Tell me ___ you are sad. <br><span class='answer-text'><span class='dialogue-b'>B:</span> I lost my dog.</span>", ["who", "what", "where", "why"], "why", "A: 왜 슬픈지 말해줘. / B: 개 잃어버렸어.", "간접의문문 이유 why입니다."],
+        ["<span class='dialogue-a'>A:</span> Tell me ___ the bank is. <br><span class='answer-text'><span class='dialogue-b'>B:</span> Over there.</span>", ["who", "what", "where", "when"], "where", "A: 은행 어디 있는지 알려줘. / B: 저기야.", "간접의문문 장소 where입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ of the two do you want? <br><span class='answer-text'><span class='dialogue-b'>B:</span> The red one.</span>", ["What", "Which", "Who", "Where"], "Which", "A: 둘 중 어느 거 원해? / B: 빨간 거.", "특정 범위 내 선택 Which입니다."],
+        ["<span class='dialogue-a'>A:</span> Ask him ___ he wants. <br><span class='answer-text'><span class='dialogue-b'>B:</span> Okay.</span>", ["who", "what", "where", "why"], "what", "A: 뭘 원하는지 그에게 물어봐. / B: 알았어.", "원하는 사물 what입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ did you stay? <br><span class='answer-text'><span class='dialogue-b'>B:</span> For 3 days.</span>", ["What", "Where", "How long", "How much"], "How long", "A: 얼마나 머물렀어? / B: 3일 동안.", "기간은 How long입니다."],
+        ["<span class='dialogue-a'>A:</span> I wonder ___ time it is. <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's 5 PM.</span>", ["who", "what", "where", "when"], "what", "A: 몇 시인지 궁금하네. / B: 오후 5시야.", "시간 묻는 what time입니다."],
+
+        // Level 5
+        ["<span class='dialogue-a'>A:</span> ___ is the weather like? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It is rainy.</span>", ["Who", "What", "Where", "How"], "What", "A: 날씨 어때? / B: 비 와.", "What is ~ like? 는 어떠한가?를 묻습니다."],
+        ["<span class='dialogue-a'>A:</span> ___ do you think of it? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It's great!</span>", ["Who", "What", "Where", "How"], "What", "A: 그것에 대해 어떻게 생각해? / B: 훌륭해!", "의견은 What do you think of~? 입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ does she look like? <br><span class='answer-text'><span class='dialogue-b'>B:</span> She is tall.</span>", ["What", "Who", "How", "Where"], "What", "A: 그녀 외모 어때? / B: 키가 커.", "외모 묻는 What does ~ look like?입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ did you come here? <br><span class='answer-text'><span class='dialogue-b'>B:</span> By bus.</span>", ["What", "Who", "Where", "How"], "How", "A: 여기 어떻게 왔어? / B: 버스 타고.", "수단 방법은 How입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ happened to your car? <br><span class='answer-text'><span class='dialogue-b'>B:</span> It broke down.</span>", ["Who", "What", "Where", "When"], "What", "A: 차에 무슨 일 있었어? / B: 고장났어.", "사건 묻는 주격 What입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ do you spell your name? <br><span class='answer-text'><span class='dialogue-b'>B:</span> P-E-T-E-R.</span>", ["What", "Where", "How", "Who"], "How", "A: 철자 어떻게 써? / B: 피터.", "방법은 How입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ much does it weigh? <br><span class='answer-text'><span class='dialogue-b'>B:</span> 50 kg.</span>", ["What", "Where", "How", "When"], "How", "A: 무게 얼마 나가? / B: 50kg.", "무게/수량은 How much입니다."],
+        ["<span class='dialogue-a'>A:</span> I don't care ___ idea it was. <br><span class='answer-text'><span class='dialogue-b'>B:</span> It was mine!</span>", ["who", "whose", "what", "which"], "whose", "A: 누구 아이디어였든 상관없어. / B: 내 거야!", "소유주를 나타내는 whose입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ do you call this? <br><span class='answer-text'><span class='dialogue-b'>B:</span> A 'desk'.</span>", ["What", "Who", "How", "Where"], "What", "A: 이걸 뭐라고 불러? / B: 책상.", "사물 명칭은 What do you call~?입니다."],
+        ["<span class='dialogue-a'>A:</span> ___ come you are late? <br><span class='answer-text'><span class='dialogue-b'>B:</span> Missed the train.</span>", ["What", "Where", "How", "When"], "How", "A: 왜 늦었어? / B: 기차 놓쳐서.", "How come은 Why(왜)와 같습니다."]
+    ];
+
+    let expandedData = [];
+    for (let level = 0; level < 5; level++) {
+        let levelQuestions = baseQuestions.slice(level * 10, (level + 1) * 10);
+        for (let i = 0; i < 4; i++) {
+            let taggedQuestions = levelQuestions.map(q => { return [...q, level + 1]; });
+            // 보기 랜덤 섞기 (배열 복사본 사용으로 안전성 확보)
+            taggedQuestions.forEach(q => { q[1] = [...q[1]].sort(() => Math.random() - 0.5); });
+            expandedData = expandedData.concat(taggedQuestions);
+        }
+    }
+
+    let currentQuizIdx = 0;
+    
+    // ==========================================
+    // 앱 안전 스토리지 로직 (에러 방어용 try-catch)
+    // ==========================================
+    function getTodayKey() {
+        const today = new Date();
+        return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    }
+
+    function safeGetStorage(key, defaultVal) {
+        try { return JSON.parse(localStorage.getItem(key)) || defaultVal; } 
+        catch(e) { return defaultVal; }
+    }
+
+    function recordProgressAndSaveState() {
+        try {
+            const dateKey = getTodayKey();
+            let history = safeGetStorage('surinamu_v8_history', {});
+            if (!history[dateKey]) { history[dateKey] = 0; }
+            history[dateKey]++;
+            localStorage.setItem('surinamu_v8_history', JSON.stringify(history));
+
+            let savedProgress = safeGetStorage('surinamu_v8_progress', { maxIndex: -1 });
+            if (currentQuizIdx > savedProgress.maxIndex) {
+                savedProgress.maxIndex = currentQuizIdx;
+                localStorage.setItem('surinamu_v8_progress', JSON.stringify(savedProgress));
+            }
+        } catch(e) { console.warn("저장 공간 접근이 차단된 환경입니다."); }
+    }
+
+    function updateCharacterUI() {
+        let savedProgress = safeGetStorage('surinamu_v8_progress', { maxIndex: -1 });
+        let solvedCount = savedProgress.maxIndex + 1; 
+        if(solvedCount > 200) solvedCount = 200;
+        
+        let currentStageIdx = 0;
+        for (let i = 0; i < charStages.length; i++) {
+            if (solvedCount < charStages[i].limit) { currentStageIdx = i; break; }
+            if (solvedCount >= 200) currentStageIdx = 4; // 만렙
+        }
+        
+        const stageInfo = charStages[currentStageIdx];
+        document.getElementById('char-emoji').innerText = stageInfo.emoji;
+        
+        const charBox = document.getElementById('character-box');
+        if(solvedCount > 0 && solvedCount % 40 === 0 && solvedCount <= 200) {
+            charBox.classList.add('evolve-glow');
+            setTimeout(() => charBox.classList.remove('evolve-glow'), 2000);
+        }
+
+        let inLevelCount = solvedCount % 40;
+        if(solvedCount === 200) inLevelCount = 40; 
+        
+        document.getElementById('char-name').innerHTML = `${stageInfo.name} <span style="font-size:13px; color:#A0AEC0;">(${inLevelCount}/40)</span>`;
+        let msgIdx = Math.floor(Math.random() * stageInfo.msgs.length);
+        document.getElementById('char-msg').innerText = stageInfo.msgs[msgIdx];
+    }
+
+    function renderDashboard() {
+        let savedProgress = safeGetStorage('surinamu_v8_progress', { maxIndex: -1 });
+        let solvedCount = savedProgress.maxIndex + 1; 
+        if(solvedCount > 200) solvedCount = 200; if(solvedCount < 0) solvedCount = 0;
+        let percentage = (solvedCount / 200) * 100;
+        
+        document.getElementById('total-progress-bar').style.width = `${percentage}%`;
+        document.getElementById('total-progress-bar').innerText = `${Math.floor(percentage)}%`;
+        document.getElementById('total-progress-text').innerText = `${solvedCount} / 200 문제 완료`;
+
+        const resumeBtn = document.getElementById('resume-btn');
+        if (solvedCount === 0) { resumeBtn.innerText = "▶ 처음부터 학습 시작하기"; } 
+        else if (solvedCount === 200) { resumeBtn.innerText = "🎉 전체 마스터 완료! (다시 풀기)"; } 
+        else { resumeBtn.innerText = `▶ ${solvedCount + 1}번 문제부터 이어서 풀기`; }
+
+        const levelDashboard = document.getElementById('level-dashboard');
+        levelDashboard.innerHTML = '';
+        const levelNames = ["Level 1 (기초 의문사)", "Level 2 (발전 의문사)", "Level 3 (How 응용)", "Level 4 (간접/전치사)", "Level 5 (심화/관용구)"];
+        
+        for(let i=0; i<5; i++) {
+            let startIdx = i * 40; let endIdx = startIdx + 39;
+            let levelSolved = 0;
+            if (solvedCount > endIdx) { levelSolved = 40; } else if (solvedCount > startIdx) { levelSolved = solvedCount - startIdx; }
+
+            let statusClass = "status-wait"; let statusText = "대기중"; let cardClass = "";
+            if (levelSolved === 40) { statusClass = "status-done"; statusText = "마스터 완료 👑"; cardClass = "completed"; } 
+            else if (levelSolved > 0 || (i === 0 && solvedCount === 0)) {
+                if(solvedCount >= startIdx && solvedCount <= endIdx) { statusClass = "status-ing"; statusText = "학습 진행중 🚀"; cardClass = "active"; }
+            }
+
+            const card = document.createElement('div');
+            card.className = `level-card ${cardClass}`;
+            card.innerHTML = `<div class="lc-info"><div class="lc-title">${levelNames[i]}</div><div class="lc-desc">진행도: ${levelSolved} / 40 문제</div></div><div class="lc-status ${statusClass}">${statusText}</div>`;
+            levelDashboard.appendChild(card);
+        }
+
+        const historyList = document.getElementById('history-list');
+        historyList.innerHTML = '';
+        let history = safeGetStorage('surinamu_v8_history', {});
+        const dates = Object.keys(history).sort((a, b) => new Date(b) - new Date(a));
+        if(dates.length === 0) { historyList.innerHTML = '<p style="color:#A0AEC0; font-weight:bold; margin-top:20px; text-align:center;">아직 학습 기록이 없습니다.</p>'; return; }
+        dates.forEach(date => {
+            const count = history[date];
+            let stamp = count >= 40 ? '<span class="stamp-excellent">열공 최고!</span>' : ''; 
+            const displayDate = date.replace(/-/g, '. ');
+            const card = document.createElement('div');
+            card.className = 'history-card';
+            card.innerHTML = `<div class="history-date">${displayDate} ${stamp}</div><div class="history-stat">📝 오늘 맞힌 횟수: <span style="color:#3182ce;">${count}회</span></div>`;
+            historyList.appendChild(card);
+        });
+    }
+
+    function resumeLearning() {
+        let savedProgress = safeGetStorage('surinamu_v8_progress', { maxIndex: -1 });
+        let nextIndex = savedProgress.maxIndex + 1;
+        if (nextIndex >= 200) nextIndex = 0; 
+        jumpToQuiz(nextIndex);
+        showSection('quiz-section', document.getElementById('nav-quiz'));
+    }
+
+    function showSection(sectionId, btnElement) {
+        document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.menu-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        if(btnElement) btnElement.classList.add('active');
+    }
+
+    function initNavSelects() {
+        const select = document.getElementById('quiz-nav-select');
+        select.innerHTML = '';
+        for (let i = 0; i < expandedData.length; i++) {
+            const option = document.createElement('option');
+            option.value = i; option.textContent = `${i + 1}번 문제로 이동`;
+            select.appendChild(option);
+        }
+    }
+
+    function jumpToQuiz(index) {
+        currentQuizIdx = parseInt(index);
+        loadQuiz();
+    }
+
+    function loadQuiz() {
+        if(currentQuizIdx >= expandedData.length) { alert("200문제를 모두 마스터했습니다! 정말 훌륭합니다 🎉"); currentQuizIdx = 0; }
+
+        updateCharacterUI();
+
+        const data = expandedData[currentQuizIdx];
+        const sentence = data[0]; const options = data[1]; const level = data[5]; 
+        
+        // 해설창 안전 초기화
+        document.getElementById('explanation-container').classList.remove('show');
+        document.getElementById('quiz-feedback').innerText = '';
+        
+        document.getElementById('quiz-status').innerText = `문제 ${currentQuizIdx + 1} / ${expandedData.length}`;
+        const badgeColor = level <= 2 ? '#C6F6D5' : (level <= 4 ? '#FEEBC8' : '#FED7D7');
+        const badgeTextColor = level <= 2 ? '#2F855A' : (level <= 4 ? '#C05621' : '#C53030');
+        document.getElementById('level-badge').innerText = `Level ${level}`;
+        document.getElementById('level-badge').style.backgroundColor = badgeColor;
+        document.getElementById('level-badge').style.color = badgeTextColor;
+        document.getElementById('level-badge').style.borderColor = badgeTextColor;
+
+        document.getElementById('quiz-nav-select').value = currentQuizIdx;
+        
+        const formattedSentence = sentence.replace('___', '<span class="blank">___</span>');
+        document.getElementById('question-text').innerHTML = formattedSentence;
+        
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'opt-btn'; btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedOpt, btnElement) {
+        const data = expandedData[currentQuizIdx];
+        const correctAns = data[2]; const koreanTrans = data[3]; const expReason = data[4];
+        const feedback = document.getElementById('quiz-feedback');
+        
+        const allBtns = document.querySelectorAll('.opt-btn');
+        allBtns.forEach(b => b.style.pointerEvents = 'none');
+
+        if(selectedOpt === correctAns) {
+            btnElement.classList.add('opt-correct');
+            feedback.innerHTML = `<span style="color:var(--main-green);">정답입니다! 🎉 아래 해설을 읽어보세요.</span>`;
+            
+            const formattedSentence = data[0].replace('___', `<span class="blank" style="color:var(--main-green); text-decoration:none;">${correctAns}</span>`);
+            document.getElementById('question-text').innerHTML = formattedSentence;
+            
+            // 1. UI 최우선 업데이트 (어떤 에러가 발생해도 무조건 뜨도록)
+            document.getElementById('exp-ko').innerHTML = koreanTrans;
+            document.getElementById('exp-reason').innerHTML = expReason;
+            document.getElementById('explanation-container').classList.add('show');
+            
+            // 2. 화면 잘리지 않게 스크롤 내리기
+            setTimeout(() => { 
+                document.getElementById('explanation-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); 
+            }, 150);
+
+            // 3. 에러 방지가 완벽히 처리된 서브 로직들
+            try {
+                const charEmojiWrapper = document.getElementById('char-emoji');
+                charEmojiWrapper.classList.remove('bounce-anim');
+                void charEmojiWrapper.offsetWidth; 
+                charEmojiWrapper.classList.add('bounce-anim');
+            } catch(e) {}
+            
+            recordProgressAndSaveState();
+            updateCharacterUI(); 
+            
+        } else {
+            btnElement.classList.add('opt-wrong');
+            feedback.innerHTML = `<span style="color:#E53E3E;">틀렸습니다. 대화를 다시 읽어보세요! 🤔</span>`;
+            document.getElementById('char-msg').innerHTML = "<span style='color:#E53E3E;'>앗, 아까워요! 다시 한번 생각해보세요.</span>";
+
+            setTimeout(() => {
+                btnElement.classList.remove('opt-wrong');
+                feedback.innerText = '';
+                updateCharacterUI(); 
+                allBtns.forEach(b => b.style.pointerEvents = 'auto');
+            }, 1000);
+        }
+    }
+
+    function nextQuestion() {
+        currentQuizIdx++;
+        loadQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.onload = function() {
+        initNavSelects();
+        let savedProgress = safeGetStorage('surinamu_v8_progress', { maxIndex: -1 });
+        let startIndex = savedProgress.maxIndex + 1;
+        if(startIndex >= 200) startIndex = 0;
+        
+        currentQuizIdx = startIndex;
+        loadQuiz();
+    };
+</script>
+
+</body>
+</html>
